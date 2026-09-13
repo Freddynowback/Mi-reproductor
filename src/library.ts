@@ -17,6 +17,7 @@ type NativeSong = {
   album?: string;
   duration?: number;
   mimeType?: string;
+  artworkUri?: string;
   addedAt?: number;
 };
 
@@ -37,6 +38,7 @@ function fromNativeSong(song: NativeSong): Song {
     album: song.album?.trim() || undefined,
     duration: song.duration,
     mimeType: song.mimeType,
+    artworkUri: song.artworkUri,
     addedAt: song.addedAt || Date.now(),
     source: 'device',
   };
@@ -107,6 +109,7 @@ export async function pickAudioFiles(): Promise<Song[]> {
       mimeType: file.type || undefined,
       addedAt: Date.now(),
       source: 'picked',
+      originalName: file.name || undefined,
     })),
   );
 }

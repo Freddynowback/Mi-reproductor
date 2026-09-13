@@ -1,6 +1,6 @@
 import type {MediaUrl} from '@rntp/player';
 
-export type SongSource = 'gift' | 'device' | 'picked';
+export type SongSource = 'gift' | 'device' | 'picked' | 'remote';
 
 export type Song = {
   id: string;
@@ -10,6 +10,12 @@ export type Song = {
   album?: string;
   duration?: number;
   mimeType?: string;
+  artworkUri?: string;
+  /** Supabase track ID when this song arrived through a recommendation. */
+  remoteTrackId?: string;
+  /** SHA-256 of a downloaded shared audio file, used to avoid duplicate imports. */
+  checksum?: string;
+  originalName?: string;
   addedAt: number;
   source: SongSource;
 };
@@ -29,4 +35,4 @@ export type PlayerPreferences = {
   shuffle: boolean;
 };
 
-export type AppScreen = 'home' | 'library' | 'player' | 'playlists' | 'queue';
+export type AppScreen = 'home' | 'library' | 'player' | 'playlists' | 'queue' | 'romance';

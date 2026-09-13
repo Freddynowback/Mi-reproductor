@@ -1,6 +1,9 @@
 package com.miproyecto
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -14,12 +17,21 @@ class MainApplication : Application(), ReactApplication {
       context = applicationContext,
       packageList = PackageList(this).packages.apply {
         add(MusicLibraryPackage())
+        add(BuildIdentityPackage())
       },
     )
   }
 
   override fun onCreate() {
     super.onCreate()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val channel = NotificationChannel(
+        "romance",
+        "Nuestras Canciones",
+        NotificationManager.IMPORTANCE_HIGH,
+      ).apply { description = "Recomendaciones y momentos de tu pareja" }
+      getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
     loadReactNative(this)
   }
 }

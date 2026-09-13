@@ -7,6 +7,7 @@ const keys = {
   playlists: '@nuestras-canciones/playlists-v1',
   favourites: '@nuestras-canciones/favourites-v1',
   preferences: '@nuestras-canciones/preferences-v1',
+  thinkingSongs: '@nuestras-canciones/thinking-songs-v1',
 };
 
 const defaultPreferences: PlayerPreferences = {repeat: 'all', shuffle: false};
@@ -37,4 +38,6 @@ export const libraryStorage = {
   }),
   savePreferences: (preferences: PlayerPreferences) =>
     writeJson(keys.preferences, preferences),
+  loadThinkingSongIds: () => readJson<string[]>(keys.thinkingSongs, []),
+  saveThinkingSongIds: (ids: string[]) => writeJson(keys.thinkingSongs, ids),
 };

@@ -10,6 +10,10 @@ android/build/
 android/local.properties
 *.apk
 *.aab
+*.keystore
+.env
+.env.*
+!.env.example
 
 # iOS: generated dependencies and build output
 ios/Pods/

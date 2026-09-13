@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "1000506674714",
+    "project_id": "teextrano-bcc3b",
+    "storage_bucket": "teextrano-bcc3b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1000506674714:android:29914971c9d14a483e8ba3",
+        "android_client_info": {"package_name": "com.miproyecto.freddy"}
+      },
+      "oauth_client": [],
+      "api_key": [{"current_key": "AIzaSyC2vpXZS_9FZ6r2WW4hkWWBBVlplaY8xbk"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1000506674714:android:a7c93bfb661562193e8ba3",
+        "android_client_info": {"package_name": "com.miproyecto.pareja"}
+      },
+      "oauth_client": [],
+      "api_key": [{"current_key": "AIzaSyC2vpXZS_9FZ6r2WW4hkWWBBVlplaY8xbk"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+    }
+  ],
+  "configuration_version": "1"
+}
