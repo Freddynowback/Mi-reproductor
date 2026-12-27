@@ -42,6 +42,12 @@ function fromNativeSong(song: NativeSong): Song {
   };
 }
 
+// localeCompare cruza a Java en cada comparación (Hermes en Android); con una
+// clave precalculada solo se normaliza una vez por canción.
+function sortKey(title: string): string {
+  return title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 export function uniqueSongs(songs: Song[]): Song[] {
   const byId = new Map<string, Song>();
   songs.forEach(song => {
@@ -50,9 +56,10 @@ export function uniqueSongs(songs: Song[]): Song[] {
     }
   });
 
-  return [...byId.values()].sort((left, right) =>
-    left.title.localeCompare(right.title, 'es', {sensitivity: 'base'}),
-  );
+  return [...byId.values()]
+    .map(song => ({song, key: sortKey(song.title)}))
+    .sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))
+    .map(({song}) => song);
 }
 
 async function requestAudioPermission(): Promise<boolean> {
@@ -86,7 +93,7 @@ export async function scanDeviceMusic(): Promise<Song[]> {
     throw new Error('permission-denied');
   }
 
-  return uniqueSongs((await nativeMusicLibrary.getDeviceTracks()).map(fromNativeSong));
+  return (await nativeMusicLibrary.getDeviceTracks()).map(fromNativeSong);
 }
 
 export async function pickAudioFiles(): Promise<Song[]> {
@@ -97,16 +104,14 @@ export async function pickAudioFiles(): Promise<Song[]> {
     requestLongTermAccess: true,
   });
 
-  return uniqueSongs(
-    files.map(file => ({
-      id: `picked:${encodeURIComponent(file.uri)}`,
-      url: file.uri,
-      title: cleanTitle(file.name),
-      artist: 'Añadida por ti',
-      duration: undefined,
-      mimeType: file.type || undefined,
-      addedAt: Date.now(),
-      source: 'picked',
-    })),
-  );
+  return files.map(file => ({
+    id: `picked:${encodeURIComponent(file.uri)}`,
+    url: file.uri,
+    title: cleanTitle(file.name),
+    artist: 'Añadida por ti',
+    duration: undefined,
+    mimeType: file.type || undefined,
+    addedAt: Date.now(),
+    source: 'picked',
+  }));
 }

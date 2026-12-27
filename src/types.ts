@@ -1,6 +1,6 @@
 import type {MediaUrl} from '@rntp/player';
 
-export type SongSource = 'gift' | 'device' | 'picked';
+export type SongSource = 'device' | 'picked';
 
 export type Song = {
   id: string;

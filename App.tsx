@@ -33,15 +33,8 @@ import {libraryStorage} from './src/storage';
 import {colors, sharedStyles} from './src/theme';
 import type {AppScreen, PlayerPreferences, Playlist, Song} from './src/types';
 
-const giftSong: Song = {
-  id: 'para-ti-mas-que-amigos',
-  url: require('./mas_que_amigos_matise.mp3'),
-  title: 'Más que amigos',
-  artist: 'Matise',
-  album: 'Para ti',
-  source: 'gift',
-  addedAt: 0,
-};
+// Favorito guardado por versiones que incluían una canción de regalo.
+const REMOVED_GIFT_ID = 'para-ti-mas-que-amigos';
 
 // Todas las filas tienen una altura estable. Así FlatList puede calcular su
 // posición sin medir cada una de las cientos de canciones de la biblioteca.
@@ -99,7 +92,7 @@ function MusicApp(): React.JSX.Element {
   const playing = useIsPlaying();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [screen, setScreen] = useState<AppScreen>('home');
-  const [songs, setSongs] = useState<Song[]>([giftSong]);
+  const [songs, setSongs] = useState<Song[]>([]);
   const [queue, setQueue] = useState<Song[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [favouriteIds, setFavouriteIds] = useState<string[]>([]);
@@ -121,9 +114,9 @@ function MusicApp(): React.JSX.Element {
       libraryStorage.loadPreferences(),
     ]).then(([savedSongs, savedPlaylists, savedFavourites, savedPreferences]) => {
       if (!alive) return;
-      setSongs(uniqueSongs([giftSong, ...savedSongs]));
+      setSongs(savedSongs);
       setPlaylists(savedPlaylists);
-      setFavouriteIds(savedFavourites);
+      setFavouriteIds(savedFavourites.filter(id => id !== REMOVED_GIFT_ID));
       setPreferences(savedPreferences);
     });
     return () => { alive = false; };
@@ -146,9 +139,9 @@ function MusicApp(): React.JSX.Element {
     };
   }, [media, songs]);
   const visibleSongs = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase('es');
+    const term = query.trim().toLowerCase();
     return songs.filter(song => {
-      const matchesText = !term || `${song.title} ${song.artist} ${song.album || ''}`.toLocaleLowerCase('es').includes(term);
+      const matchesText = !term || `${song.title} ${song.artist} ${song.album || ''}`.toLowerCase().includes(term);
       return matchesText && (!onlyFavourites || favourites.has(song.id));
     });
   }, [favourites, onlyFavourites, query, songs]);
@@ -179,19 +172,18 @@ function MusicApp(): React.JSX.Element {
 
   function saveSongs(next: Song[]): void {
     setSongs(next);
-    void libraryStorage.saveSongs(next.filter(song => song.source !== 'gift'));
+    void libraryStorage.saveSongs(next);
   }
   function savePlaylists(next: Playlist[]): void {
     setPlaylists(next);
     void libraryStorage.savePlaylists(next);
   }
   function play(collection: Song[], id: string): void {
-    const cleanCollection = uniqueSongs(collection);
-    const index = cleanCollection.findIndex(song => song.id === id);
+    const index = collection.findIndex(song => song.id === id);
     if (index < 0) return;
     try {
-      playSongs(cleanCollection, index);
-      setQueue(cleanCollection);
+      playSongs(collection, index);
+      setQueue(collection);
       navigateTo('player');
     } catch (reason) {
       Alert.alert('No pudimos reproducirla', reason instanceof Error ? reason.message : 'Inténtalo de nuevo.');
@@ -259,8 +251,8 @@ function MusicApp(): React.JSX.Element {
         <Header onPlayer={() => navigateTo(activeSong ? 'player' : 'library')} />
         <View style={styles.content}>
           <Stack.Navigator initialRouteName="Home" screenOptions={{headerShown: false, animation: 'fade', contentStyle: styles.stackContent}}>
-            <Stack.Screen name="Home">{() => <Home activeSong={activeSong} playing={playing} songs={songs.length - 1} favourites={favouriteIds.length} playlists={playlists.length} onLibrary={() => navigateTo('library')} onPlaylists={() => navigateTo('playlists')} onQueue={() => navigateTo('queue')} onPlayer={() => navigateTo(activeSong ? 'player' : 'library')} />}</Stack.Screen>
-            <Stack.Screen name="Library">{() => <Library songs={visibleSongs} total={songs.length - 1} query={query} onlyFavourites={onlyFavourites} favourites={favourites} loading={loadingLibrary} onQuery={setQuery} onToggleFilter={() => setOnlyFavourites(value => !value)} onScan={readDeviceLibrary} onAdd={addAudioFiles} onPlay={song => play(visibleSongs, song.id)} onHeart={toggleFavourite} onPlaylist={song => { setSongForPlaylist(song); setSelectedPlaylistId(null); navigateTo('playlists'); }} />}</Stack.Screen>
+            <Stack.Screen name="Home">{() => <Home activeSong={activeSong} playing={playing} songs={songs.length} favourites={favouriteIds.length} playlists={playlists.length} onLibrary={() => navigateTo('library')} onPlaylists={() => navigateTo('playlists')} onQueue={() => navigateTo('queue')} onPlayer={() => navigateTo(activeSong ? 'player' : 'library')} />}</Stack.Screen>
+            <Stack.Screen name="Library">{() => <Library songs={visibleSongs} total={songs.length} query={query} onlyFavourites={onlyFavourites} favourites={favourites} loading={loadingLibrary} onQuery={setQuery} onToggleFilter={() => setOnlyFavourites(value => !value)} onScan={readDeviceLibrary} onAdd={addAudioFiles} onPlay={song => play(visibleSongs, song.id)} onHeart={toggleFavourite} onPlaylist={song => { setSongForPlaylist(song); setSelectedPlaylistId(null); navigateTo('playlists'); }} />}</Stack.Screen>
             <Stack.Screen name="Player">{() => <Player song={activeSong} playing={playing} favourite={activeSong ? favourites.has(activeSong.id) : false} preferences={preferences} onBack={() => navigateTo('home')} onHeart={() => activeSong && toggleFavourite(activeSong.id)} onRepeat={changeRepeat} onShuffle={() => setPreferences(value => ({...value, shuffle: !value.shuffle}))} />}</Stack.Screen>
             <Stack.Screen name="Playlists">{() => <Playlists playlists={playlists} selected={selectedPlaylist} songs={selectedPlaylist ? selectedSongs : songs} pending={songForPlaylist} favourites={favourites} onBack={() => { if (selectedPlaylist) { setSelectedPlaylistId(null); } else { setSongForPlaylist(null); navigateTo('home'); } }} onCreate={() => setShowPlaylistModal(true)} onOpen={playlist => songForPlaylist ? addToPlaylist(playlist, songForPlaylist) : setSelectedPlaylistId(playlist.id)} onPlay={song => play(selectedPlaylist ? selectedSongs : songs, song.id)} onRemove={removeFromPlaylist} onDelete={playlist => Alert.alert('¿Eliminar esta lista?', `“${playlist.name}” dejará de existir.`, [{text: 'Conservar', style: 'cancel'}, {text: 'Eliminar', style: 'destructive', onPress: () => { savePlaylists(playlists.filter(item => item.id !== playlist.id)); setSelectedPlaylistId(null); }}])} />}</Stack.Screen>
             <Stack.Screen name="Queue">{() => <Queue songs={queue} activeId={activeSong?.id} onBack={() => navigateTo('home')} onPlay={song => play(queue, song.id)} />}</Stack.Screen>
@@ -289,7 +281,7 @@ function Home({activeSong, playing, songs, favourites, playlists, onLibrary, onP
 }
 
 function Library({songs, total, query, onlyFavourites, favourites, loading, onQuery, onToggleFilter, onScan, onAdd, onPlay, onHeart, onPlaylist}: {songs: Song[]; total: number; query: string; onlyFavourites: boolean; favourites: Set<string>; loading: boolean; onQuery: (value: string) => void; onToggleFilter: () => void; onScan: () => void; onAdd: () => void; onPlay: (song: Song) => void; onHeart: (id: string) => void; onPlaylist: (song: Song) => void}): React.JSX.Element {
-  return <View style={styles.fill}><View style={styles.titleRow}><View><Text style={sharedStyles.eyebrow}>BIBLIOTECA</Text><Text style={sharedStyles.title}>Tus canciones</Text></View><Text style={styles.count}>{Math.max(total, 0)}</Text></View><View style={styles.search}><Text style={styles.searchSymbol}>⌕</Text><TextInput value={query} onChangeText={onQuery} placeholder="Busca una canción o artista" placeholderTextColor={colors.dimmed} style={styles.searchInput} selectionColor={colors.blush} /></View><View style={styles.actions}><Action label={loading ? 'Leyendo…' : 'Actualizar'} icon={loading ? '…' : '↻'} disabled={loading} onPress={onScan} /><Action label="Añadir" icon="＋" onPress={onAdd} /></View><Pressable onPress={onToggleFilter} style={[styles.chip, onlyFavourites && styles.chipOn]}><Text style={[styles.chipText, onlyFavourites && styles.chipTextOn]}>{onlyFavourites ? '♥ Favoritas' : 'Todas las canciones'}</Text></Pressable><FlatList style={styles.songList} data={songs} keyExtractor={song => song.id} renderItem={({item: song}) => <SongRow song={song} favourite={favourites.has(song.id)} onPlay={() => onPlay(song)} onHeart={() => onHeart(song.id)} onAction={() => onPlaylist(song)} />} getItemLayout={(_, index) => ({length: SONG_ROW_HEIGHT, offset: SONG_ROW_HEIGHT * index, index})} initialNumToRender={10} maxToRenderPerBatch={10} windowSize={7} updateCellsBatchingPeriod={50} removeClippedSubviews={Platform.OS === 'android'} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false} ListEmptyComponent={<Empty icon="♫" title="Tu biblioteca espera" copy="Toca Actualizar para leer la música de tu teléfono. Solo la indexamos: no se sube ni se duplica." />} /></View>;
+  return <View style={styles.fill}><View style={styles.titleRow}><View><Text style={sharedStyles.eyebrow}>BIBLIOTECA</Text><Text style={sharedStyles.title}>Tus canciones</Text></View><Text style={styles.count}>{total}</Text></View><View style={styles.search}><Text style={styles.searchSymbol}>⌕</Text><TextInput value={query} onChangeText={onQuery} placeholder="Busca una canción o artista" placeholderTextColor={colors.dimmed} style={styles.searchInput} selectionColor={colors.blush} /></View><View style={styles.actions}><Action label={loading ? 'Leyendo…' : 'Actualizar'} icon={loading ? '…' : '↻'} disabled={loading} onPress={onScan} /><Action label="Añadir" icon="＋" onPress={onAdd} /></View><Pressable onPress={onToggleFilter} style={[styles.chip, onlyFavourites && styles.chipOn]}><Text style={[styles.chipText, onlyFavourites && styles.chipTextOn]}>{onlyFavourites ? '♥ Favoritas' : 'Todas las canciones'}</Text></Pressable><FlatList style={styles.songList} data={songs} keyExtractor={song => song.id} renderItem={({item: song}) => <SongRow song={song} favourite={favourites.has(song.id)} onPlay={() => onPlay(song)} onHeart={() => onHeart(song.id)} onAction={() => onPlaylist(song)} />} getItemLayout={(_, index) => ({length: SONG_ROW_HEIGHT, offset: SONG_ROW_HEIGHT * index, index})} initialNumToRender={10} maxToRenderPerBatch={10} windowSize={7} updateCellsBatchingPeriod={50} removeClippedSubviews={Platform.OS === 'android'} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false} ListEmptyComponent={<Empty icon="♫" title="Tu biblioteca espera" copy="Toca Actualizar para leer la música de tu teléfono. Solo la indexamos: no se sube ni se duplica." />} /></View>;
 }
 
 function Player({song, playing, favourite, preferences, onBack, onHeart, onRepeat, onShuffle}: {song: Song | null; playing: boolean; favourite: boolean; preferences: PlayerPreferences; onBack: () => void; onHeart: () => void; onRepeat: () => void; onShuffle: () => void}): React.JSX.Element {
